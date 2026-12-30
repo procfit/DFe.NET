@@ -2102,6 +2102,93 @@ namespace NFe.Servicos
         }
 
         /// <summary>
+        ///     Serviço para o evento 112150 - Atualização da Data de Previsão de Entrega
+        /// </summary>
+        /// <param name="idLote">Nº do lote</param>
+        /// <param name="sequenciaEvento">sequencia do evento</param>
+        /// <param name="cpfCnpj">CPF/CNPJ do emitente</param>
+        /// <param name="chaveNFe">Chave de acesso da NF-e</param>
+        /// <param name="dataPrevistaEntrega">Data prevista para entrega ou disponibilização do bem</param>
+        /// <param name="ufAutor"></param>
+        /// <param name="versaoAplicativo"></param>
+        /// <param name="dataHoraEvento"></param>
+        /// <returns></returns>
+        public RetornoRecepcaoEvento RecepcaoEventoAtualizacaoDaDataDePrevisaoDeEntrega(int idLote,
+                                                                                        int sequenciaEvento,
+                                                                                        string cpfCnpj,
+                                                                                        string chaveNFe,
+                                                                                        DateTime dataPrevistaEntrega,
+                                                                                        Estado? ufAutor = null,
+                                                                                        string versaoAplicativo = null,
+                                                                                        DateTimeOffset? dataHoraEvento = null)
+        {
+            const ServicoNFe servicoNfe = ServicoNFe.RecepcaoEventoAtualizacaoDataPrevisaoDeEntrega;
+            const NFeTipoEvento nfeTipoEvento = NFeTipoEvento.TeNfeAtualizacaoDataPrevisaoDeEntrega;
+            var versaoServicoRecepcao = _cFgServico.VersaoRecepcaoEventosDeApuracaoDoIbsECbs;
+            var versaoServicoRecepcaoString = servicoNfe.VersaoServicoParaString(versaoServicoRecepcao);
+
+            var detalhesEvento = ObterDetalhesEvento(versaoServicoRecepcaoString, versaoAplicativo, nfeTipoEvento, ufAutor, TipoAutor.taEmpresaEmitente);
+            detalhesEvento.dPrevEntrega = dataPrevistaEntrega;
+
+            var informacoesEventoEnv = ObterInformacoesEventoEnv(sequenciaEvento, chaveNFe, cpfCnpj, versaoServicoRecepcaoString, cOrgao: Estado.SVRS, dataHoraEvento, nfeTipoEvento, detalhesEvento);
+            var evento = ObterEvento(versaoServicoRecepcaoString, informacoesEventoEnv);
+
+            return EnviarEObterRetornoRecepcaoEvento(idLote, servicoNfe, versaoServicoRecepcao, deveAssinar: true, evento);
+        }
+
+        /// <summary>
+        ///     Monta, assina e envia o evento 110300 - Vinculação Pagamento (split payment, NT 2026.006).
+        ///     <para>Cada evento vincula uma única transação financeira ao DF-e já autorizado.</para>
+        ///     <para>Para cancelar o evento use <see cref="RecepcaoEventoCancelamentoDeEvento"/> com tpEventoAut = "110300".</para>
+        /// </summary>
+        /// <param name="idLote">Nº do lote</param>
+        /// <param name="sequenciaEvento">sequencia do evento</param>
+        /// <param name="cpfCnpj">CPF/CNPJ do emitente</param>
+        /// <param name="chaveNFe">Chave de acesso do DF-e</param>
+        /// <param name="nProtNFe">Número do protocolo de autorização do DF-e</param>
+        /// <param name="idTransacao">Identificador da transação financeira (2 a 35 caracteres)</param>
+        /// <param name="tpMeioPgto">Código do meio de pagamento (IT DFe 2026.001)</param>
+        /// <param name="cnpjReceb">CNPJ completo do recebedor do pagamento</param>
+        /// <param name="cnpjBasePsp">CNPJ base da instituição financeira ou de pagamento do recebedor</param>
+        /// <param name="ufAutor"></param>
+        /// <param name="versaoAplicativo"></param>
+        /// <param name="dataHoraEvento"></param>
+        /// <returns></returns>
+        public RetornoRecepcaoEvento RecepcaoEventoVinculacaoPagamento(int idLote,
+                                                                       int sequenciaEvento,
+                                                                       string cpfCnpj,
+                                                                       string chaveNFe,
+                                                                       string nProtNFe,
+                                                                       string idTransacao,
+                                                                       string tpMeioPgto,
+                                                                       string cnpjReceb,
+                                                                       string cnpjBasePsp,
+                                                                       Estado? ufAutor = null,
+                                                                       string versaoAplicativo = null,
+                                                                       DateTimeOffset? dataHoraEvento = null)
+        {
+            const ServicoNFe servicoNfe = ServicoNFe.RecepcaoEventoVinculacaoPagamento;
+            const NFeTipoEvento nfeTipoEvento = NFeTipoEvento.TeNfeVinculacaoPagamento;
+            var versaoServicoRecepcao = _cFgServico.VersaoRecepcaoEventosDeApuracaoDoIbsECbs;
+            var versaoServicoRecepcaoString = servicoNfe.VersaoServicoParaString(versaoServicoRecepcao);
+
+            var detalhesEvento = ObterDetalhesEvento(versaoServicoRecepcaoString, versaoAplicativo, nfeTipoEvento, ufAutor, TipoAutor.taEmpresaEmitente);
+            detalhesEvento.nProt = nProtNFe;
+            detalhesEvento.gPgto = new gPgto
+            {
+                idTransacao = idTransacao,
+                tpMeioPgto = tpMeioPgto,
+                CNPJReceb = cnpjReceb,
+                CNPJBasePSP = cnpjBasePsp
+            };
+
+            var informacoesEventoEnv = ObterInformacoesEventoEnv(sequenciaEvento, chaveNFe, cpfCnpj, versaoServicoRecepcaoString, cOrgao: Estado.SVRS, dataHoraEvento, nfeTipoEvento, detalhesEvento);
+            var evento = ObterEvento(versaoServicoRecepcaoString, informacoesEventoEnv);
+
+            return EnviarEObterRetornoRecepcaoEvento(idLote, servicoNfe, versaoServicoRecepcao, deveAssinar: true, evento);
+        }
+
+        /// <summary>
         ///     Envia eventos 110300 - Vinculação Pagamento já montados (e opcionalmente já assinados).
         /// </summary>
         /// <param name="idLote"></param>

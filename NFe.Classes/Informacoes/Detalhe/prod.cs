@@ -138,6 +138,11 @@ namespace NFe.Classes.Informacoes.Detalhe
         public List<gCred> gCred { get; set; }
 
         /// <summary>
+        ///     I05k - Classificação para subapuração do IBS na ZFM (crédito presumido, art. 450, § 1º, da LC 214/2025)
+        /// </summary>
+        public tpCredPresIBSZFM? tpCredPresIBSZFM { get; set; }
+
+        /// <summary>
         ///     I06 - Código EX TIPI (3 posições)
         /// </summary>
         public string EXTIPI { get; set; }
@@ -386,6 +391,8 @@ namespace NFe.Classes.Informacoes.Detalhe
         public bool ShouldSerializevUnComLiq() => vUnComLiq.HasValue;
 
         public bool ShouldSerializevProdLiq() => vProdLiq.HasValue;
+
+        public bool ShouldSerializetpCredPresIBSZFM() => tpCredPresIBSZFM.HasValue;
 
         public bool ShouldSerializecAtivSN() => cAtivSN.HasValue;
     }
